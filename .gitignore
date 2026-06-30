@@ -17,6 +17,7 @@
 !/caddy/
 !/scripts/
 !/data/
+!/.github/
 
 # Allow files inside those directories
 !/backend/**
@@ -24,6 +25,7 @@
 !/caddy/**
 !/scripts/**
 !/data/.gitkeep
+!/.github/**
 
 # Re-deny build artifacts, dependencies, secrets, and runtime data
 **/node_modules

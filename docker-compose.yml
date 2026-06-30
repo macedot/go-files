@@ -5,6 +5,7 @@ version: "3.8"
 
 services:
   frontend:
+    image: ghcr.io/macedot/go-files-frontend:latest
     build:
       context: .
       dockerfile: Dockerfile.frontend
@@ -14,6 +15,7 @@ services:
     restart: "no"
 
   backend:
+    image: ghcr.io/macedot/go-files-backend:latest
     build:
       context: .
       dockerfile: Dockerfile.backend
