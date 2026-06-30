@@ -41,7 +41,6 @@ data/*
 
 # Lock files must be tracked for reproducible builds
 !/frontend/package-lock.json
-!/backend/go.sum
 
 # Local build artifacts
 backend/go-share
