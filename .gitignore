@@ -1,0 +1,45 @@
+# Deny everything by default
+*
+
+# Allow root project files
+!/.gitignore
+!/README.md
+!/PLAN.md
+!/.env.example
+!/docker-compose.yml
+!/docker-compose.dev.yml
+!/Dockerfile.backend
+!/Dockerfile.frontend
+
+# Allow source/config directories
+!/backend/
+!/frontend/
+!/caddy/
+!/scripts/
+!/data/
+
+# Allow files inside those directories
+!/backend/**
+!/frontend/**
+!/caddy/**
+!/scripts/**
+!/data/.gitkeep
+
+# Re-deny build artifacts, dependencies, secrets, and runtime data
+**/node_modules
+**/dist
+**/.env
+**/.env.local
+**/*.log
+**/coverage
+**/.DS_Store
+**/Thumbs.db
+data/*
+!data/.gitkeep
+
+# Lock files must be tracked for reproducible builds
+!/frontend/package-lock.json
+!/backend/go.sum
+
+# Local build artifacts
+backend/go-share

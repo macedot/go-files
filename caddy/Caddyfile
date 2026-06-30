@@ -1,0 +1,24 @@
+{
+    # TLS is terminated by Cloudflare Tunnel; Caddy only serves plain HTTP internally.
+    auto_https off
+}
+
+:80 {
+    # Go backend API
+    handle /api/* {
+        reverse_proxy backend:8080
+    }
+
+    # Download stream endpoint (proxied to Go so it can enforce limits and count downloads)
+    handle /download/* {
+        rewrite * /api/download{uri}
+        reverse_proxy backend:8080
+    }
+
+    # Static frontend (Svelte SPA)
+    handle {
+        root * /srv
+        try_files {path} /index.html
+        file_server
+    }
+}

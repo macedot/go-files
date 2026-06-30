@@ -1,0 +1,54 @@
+version: "3.8"
+
+# Development override for go-share.
+# Keeps the same services as docker-compose.yml but exposes the backend directly
+# and stores data in ./data so it is easy to inspect during development.
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    volumes:
+      - frontend-dist:/output
+    restart: "no"
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    ports:
+      - "8081:8080"
+    environment:
+      BASE_URL: ${BASE_URL:-http://localhost:8080}
+      LISTEN_ADDR: ":8080"
+      MAX_FILE_SIZE: ${MAX_FILE_SIZE:-1073741824}
+      CHUNK_SIZE: ${CHUNK_SIZE:-10485760}
+      STORAGE_DIR: /data/uploads
+      META_DIR: /data/meta
+      TEMP_DIR: /data/temp
+      DEFAULT_TTL: ${DEFAULT_TTL:-24h}
+      DEFAULT_MAX_DOWNLOADS: ${DEFAULT_MAX_DOWNLOADS:-0}
+      SESSION_TTL: ${SESSION_TTL:-24h}
+    volumes:
+      - ./data/uploads:/data/uploads
+      - ./data/meta:/data/meta
+      - ./data/temp:/data/temp
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - frontend-dist:/srv:ro
+    depends_on:
+      backend:
+        condition: service_started
+      frontend:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  frontend-dist:

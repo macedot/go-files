@@ -1,0 +1,75 @@
+version: "3.8"
+
+# Self-hosted single-file sharing service (Go + Svelte + Caddy).
+# Usage: copy .env.example to .env, edit, then run `docker compose up -d`.
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: go-share-frontend
+    volumes:
+      - frontend-dist:/output
+    restart: "no"
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: go-share-backend
+    expose:
+      - "8080"
+    environment:
+      BASE_URL: ${BASE_URL:-http://localhost:8080}
+      LISTEN_ADDR: ":8080"
+      MAX_FILE_SIZE: ${MAX_FILE_SIZE:-1073741824}
+      CHUNK_SIZE: ${CHUNK_SIZE:-10485760}
+      STORAGE_DIR: /data/uploads
+      META_DIR: /data/meta
+      TEMP_DIR: /data/temp
+      DEFAULT_TTL: ${DEFAULT_TTL:-24h}
+      DEFAULT_MAX_DOWNLOADS: ${DEFAULT_MAX_DOWNLOADS:-0}
+      SESSION_TTL: ${SESSION_TTL:-24h}
+    volumes:
+      - uploads:/data/uploads
+      - meta:/data/meta
+      - temp:/data/temp
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: go-share-caddy
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - frontend-dist:/srv:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: go-share-cloudflared
+    command: tunnel run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    restart: unless-stopped
+    profiles:
+      - tunnel
+
+volumes:
+  frontend-dist:
+  uploads:
+  meta:
+  temp:
