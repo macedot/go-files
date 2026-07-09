@@ -20,9 +20,11 @@ type fileInfoResponse struct {
 	MaxDownloads    int    `json:"max_downloads"`
 	DownloadsUsed   int    `json:"downloads_used"`
 	DownloadsLeft   int    `json:"downloads_left"`
+	DownloadURL     string `json:"download_url"`
+	LandingURL      string `json:"landing_url"`
 }
 
-func handleFileInfo(store *MetadataStore) http.HandlerFunc {
+func handleFileInfo(cfg Config, store *MetadataStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := strings.TrimPrefix(r.URL.Path, "/api/files/")
 		id = strings.TrimSpace(id)
@@ -57,6 +59,8 @@ func handleFileInfo(store *MetadataStore) http.HandlerFunc {
 			MaxDownloads:  record.MaxDownloads,
 			DownloadsUsed: record.DownloadsUsed,
 			DownloadsLeft: left,
+			DownloadURL:   cfg.BaseURL + "/api/download/" + record.ID,
+			LandingURL:    cfg.BaseURL + "/d/" + record.ID,
 		})
 	}
 }

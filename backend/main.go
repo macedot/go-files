@@ -46,7 +46,7 @@ func main() {
 	mux.HandleFunc("POST /api/upload/chunk", handleUploadChunk(cfg, sessions))
 	mux.HandleFunc("POST /api/upload/finalize", handleUploadFinalize(cfg, sessions, store))
 	mux.HandleFunc("POST /api/upload/simple", handleSimpleUpload(cfg, store))
-	mux.HandleFunc("GET /api/files/", handleFileInfo(store))
+	mux.HandleFunc("GET /api/files/", handleFileInfo(cfg, store))
 	mux.HandleFunc("GET /api/download/", handleDownload(cfg, store))
 
 	srv := &http.Server{

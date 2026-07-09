@@ -5,6 +5,7 @@
   let info = $state(null)
   let error = $state('')
   let loading = $state(true)
+  let copied = $state('')
 
   $effect(() => {
     getFileInfo(id)
@@ -19,7 +20,23 @@
   })
 
   function downloadUrl() {
-    return `/api/download/${id}`
+    return info?.download_url || `/api/download/${id}`
+  }
+
+  async function copyText(text, label) {
+    try {
+      await navigator.clipboard.writeText(text)
+      copied = label
+      setTimeout(() => {
+        if (copied === label) copied = ''
+      }, 2000)
+    } catch {
+      copied = ''
+    }
+  }
+
+  function wgetCommand() {
+    return `wget --content-disposition "${downloadUrl()}"`
   }
 </script>
 
@@ -40,6 +57,39 @@
       {/if}
     </ul>
     <a class="download-btn" href={downloadUrl()}>Download file</a>
+
+    <div class="links">
+      <div class="link-block">
+        <p class="link-label">Direct file link</p>
+        <div class="link-row">
+          <input type="text" readonly value={downloadUrl()} />
+          <button onclick={() => copyText(downloadUrl(), 'direct')}>
+            {copied === 'direct' ? 'Copied' : 'Copy'}
+          </button>
+        </div>
+        <p class="hint">Use with wget, curl, or any download tool.</p>
+      </div>
+
+      <div class="link-block">
+        <p class="link-label">wget command</p>
+        <div class="link-row">
+          <input type="text" readonly value={wgetCommand()} />
+          <button onclick={() => copyText(wgetCommand(), 'wget')}>
+            {copied === 'wget' ? 'Copied' : 'Copy'}
+          </button>
+        </div>
+      </div>
+
+      <div class="link-block">
+        <p class="link-label">Share page</p>
+        <div class="link-row">
+          <input type="text" readonly value={info.landing_url} />
+          <button onclick={() => copyText(info.landing_url, 'landing')}>
+            {copied === 'landing' ? 'Copied' : 'Copy'}
+          </button>
+        </div>
+      </div>
+    </div>
   {/if}
 </section>
 
@@ -88,5 +138,47 @@
     background: #22c55e;
     border-radius: 0.5rem;
     text-decoration: none;
+  }
+  .links {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #334155;
+  }
+  .link-block + .link-block {
+    margin-top: 1.25rem;
+  }
+  .link-label {
+    margin: 0 0 0.5rem;
+    font-size: 0.875rem;
+    color: #94a3b8;
+  }
+  .link-row {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .link-row input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.5rem;
+    border-radius: 0.375rem;
+    border: 1px solid #475569;
+    background: #0f172a;
+    color: #e2e8f0;
+    font-size: 0.8125rem;
+  }
+  .link-row button {
+    padding: 0.5rem 1rem;
+    border-radius: 0.375rem;
+    border: none;
+    background: #334155;
+    color: #e2e8f0;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .hint {
+    margin: 0.5rem 0 0;
+    font-size: 0.8125rem;
+    color: #64748b;
   }
 </style>
