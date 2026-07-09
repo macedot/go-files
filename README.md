@@ -20,12 +20,12 @@ Built with a **Go stdlib** backend, a **Svelte** frontend, and **Caddy** as the 
 
 - **Single-file sharing** — one upload, one link, one file
 - **Web upload** — drag-and-drop with a chunked progress bar
-- **curl upload** — `curl -F file=@...` for small files; helper script for large files
+- **curl-friendly** — upload with `curl -F`, download with `curl -O -J`; helper script for large uploads
 - **Chunked uploads** — splits files into 10 MiB chunks so 1 GB files work behind Cloudflare Tunnel
 - **Time-limited links** — configurable TTL (default 24 h)
 - **Download limits** — optional max download counter per link
 - **Raw file storage** — files are stored as-is, not zipped or encrypted
-- **Two-step download** — landing page shows file info before consuming a download
+- **Two-step download** — landing page shows file info, direct link, and wget/curl commands
 - **Range request support** — resumes and streaming via `http.ServeContent`
 - **Auto-cleanup** — background goroutine purges expired files and orphaned uploads
 - **Multi-arch images** — `linux/amd64` and `linux/arm64` builds via GitHub Actions
@@ -41,8 +41,69 @@ Open [http://localhost:8080](http://localhost:8080).
 ### Pre-built images (from GitHub release)
 
 ```bash
-IMAGE_TAG=0.1.0 docker compose up
+IMAGE_TAG=0.2.0 docker compose up
 ```
+
+## Using curl
+
+go-share is designed for shell workflows: upload a file, grab the link from the JSON response, and download it directly — no browser required.
+
+### Upload (send)
+
+**Small files** (up to `CHUNK_SIZE`, default 10 MiB):
+
+```bash
+curl -F "file=@report.pdf" https://share.example.com/api/upload/simple
+```
+
+**Large files** (chunked, required behind Cloudflare Tunnel):
+
+```bash
+BASE_URL=https://share.example.com ./scripts/upload.sh bigfile.iso
+```
+
+Both return JSON with `download_url` (direct file) and `landing_url` (share page):
+
+```json
+{
+  "id": "a1b2c3d4e5f67890123456789abcdef0",
+  "download_url": "https://share.example.com/api/download/a1b2c3d4e5f67890123456789abcdef0",
+  "landing_url": "https://share.example.com/d/a1b2c3d4e5f67890123456789abcdef0",
+  "expires_at": "2026-07-01T12:00:00Z"
+}
+```
+
+Extract the direct link with `jq`:
+
+```bash
+DOWNLOAD_URL=$(curl -s -F "file=@report.pdf" https://share.example.com/api/upload/simple | jq -r .download_url)
+```
+
+### Download (receive)
+
+Use `download_url` to fetch the raw file directly:
+
+```bash
+curl -O -J "https://share.example.com/api/download/a1b2c3d4e5f67890123456789abcdef0"
+```
+
+`-O` saves to the current directory; `-J` uses the original filename from the `Content-Disposition` header.
+
+Or save to a specific path:
+
+```bash
+curl -L -o report.pdf "https://share.example.com/api/download/a1b2c3d4e5f67890123456789abcdef0"
+```
+
+End-to-end example (upload, then download to a new file):
+
+```bash
+RESPONSE=$(curl -s -F "file=@report.pdf" https://share.example.com/api/upload/simple)
+DOWNLOAD_URL=$(echo "$RESPONSE" | jq -r .download_url)
+curl -O -J "$DOWNLOAD_URL"
+```
+
+The share page at `landing_url` also shows the direct link and a ready-to-copy wget command for recipients who prefer that.
 
 ## Configuration
 
@@ -122,13 +183,15 @@ Returns public metadata for the landing page.
   "expires_at": "2026-07-01T12:00:00Z",
   "max_downloads": 0,
   "downloads_used": 0,
-  "downloads_left": -1
+  "downloads_left": -1,
+  "download_url": "https://share.example.com/api/download/a1b2c3d4e5f67890123456789abcdef0",
+  "landing_url": "https://share.example.com/d/a1b2c3d4e5f67890123456789abcdef0"
 }
 ```
 
 ### `GET /api/download/<id>`
 
-Streams the raw file with `Content-Disposition: attachment`. Supports range requests.
+Streams the raw file with `Content-Disposition: attachment`. Supports range requests. This is the direct URL to use with `curl -O -J`, `wget --content-disposition`, or any HTTP client.
 
 ## Cloudflare Tunnel
 
